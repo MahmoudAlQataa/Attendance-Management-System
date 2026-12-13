@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2563eb">
+<title>متابعة الحضور والغياب</title>
+<style>
+:root{--blue:#2563eb;--blue2:#1d4ed8;--bg:#f4f6fa;--card:#fff;--text:#172033;--muted:#64748b;--line:#e5e7eb;--green:#15803d;--greenbg:#dcfce7;--red:#b91c1c;--redbg:#fee2e2;--graybg:#eef2f7;--shadow:0 8px 24px #1720330b}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--text)}
+.app{max-width:1050px;margin:auto}.header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:25px;margin:0 0 5px}.subtitle{font-size:13px;color:var(--muted)}
+.toolbar,.sheet-tabs,.actions,.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 14px;font-size:14px}
+.primary{background:var(--blue);color:white}.primary:hover{background:var(--blue2)}.secondary{background:#e8eefc;color:#1e40af}.neutral{background:var(--graybg);color:#334155}.danger{background:#fee2e2;color:#991b1b}.small{padding:7px 10px;font-size:12px}
+.sheet-tabs{margin:14px 0;gap:7px}.sheet-btn{background:#fff;border:1px solid var(--line);color:#334155}.sheet-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:19px;box-shadow:var(--shadow)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h2{font-size:20px;margin:0}.date-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input[type=date],input[type=month],input[type=text]{border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:white;color:var(--text);min-width:145px}
+.student{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:9px}
+.student-name{font-weight:700}.student-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.status-actions{display:flex;gap:7px;flex-wrap:wrap}.status-btn{padding:8px 13px;border:1px solid transparent;opacity:.7}.status-btn.selected{opacity:1;outline:2px solid #334155;outline-offset:1px}
+.present{background:var(--greenbg);color:var(--green)}.absent{background:var(--redbg);color:var(--red)}.clear{background:var(--graybg);color:#475569}
+.student-tools{display:flex;gap:5px;flex-wrap:wrap}
+.summary{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:15px;margin-top:18px;font-weight:700;font-size:14px}
+.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}
+.section-title{font-size:17px;margin:5px 0 14px}.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px;text-align:center;font-size:14px}
+th,td{padding:12px 10px;border:1px solid var(--line)}th{background:#f1f5f9;font-weight:700}td:first-child,th:first-child{text-align:right}
+.back{margin-bottom:15px}.notice{font-size:12px;color:var(--muted);line-height:1.8;margin-top:15px}
+.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #cbd5e1;border-radius:10px}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin:16px 0}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+@media(max-width:650px){body{padding:11px}.panel{padding:13px}.header{align-items:flex-start}h1{font-size:21px}.student{align-items:flex-start;flex-direction:column}.status-actions{width:100%}.status-btn{flex:1}.student-tools{width:100%}.student-tools button{flex:1}.topbar{align-items:flex-start}.date-group{width:100%}.date-group input{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div><h1>متابعة الحضور والغياب</h1><div class="subtitle">تسجيل يومي وملخص شهري مع نسخ احتياطي قابل للنقل بين الأجهزة</div></div>
+    <div class="toolbar">
+      <button class="secondary" id="exportBtn">تصدير نسخة احتياطية</button>
+      <button class="neutral" id="importBtn">استيراد نسخة احتياطية</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="primary" id="addSheetBtn">＋ إضافة كشف</button>
+  </div>
+  <nav class="sheet-tabs" id="sheetTabs"></nav>
+
+  <main class="panel" id="mainPanel">
+    <div class="topbar">
+      <h2 id="sheetTitle">لا توجد كشوفات</h2>
+      <div class="toolbar" id="sheetTools">
+        <button class="neutral small" id="renameSheetBtn">تعديل اسم الكشف</button>
+        <button class="danger small" id="deleteSheetBtn">حذف الكشف</button>
+      </div>
+      <div class="date-group" id="dailyControls">
+        <span id="datePickerWrap"><label for="attendanceDate">التاريخ</label>
+        <input type="date" id="attendanceDate"></span>
+        <span id="monthPickerWrap" style="display:none"><label for="monthPicker">الشهر</label>
+        <input type="month" id="monthPicker"></span>
+        <button class="secondary" id="monthlyBtn">معاينة الشهر</button>
+      </div>
+    </div>
+    <div id="content"></div>
+    <div class="summary" id="dailySummary"></div>
+    <div class="toolbar" id="studentControls" style="margin-top:17px">
+      <button class="primary" id="addStudentBtn">＋ إضافة طالب</button>
+    </div>
+    <div class="notice" id="viewNotice">يتم الحفظ تلقائياً على هذا المتصفح. استخدم التصدير لنقل البيانات أو الاحتفاظ بنسخة احتياطية.</div>
+  </main>
+  <div class="footer">ملف محلي واحد · لا يحتاج إلى إنترنت أو خادم</div>
+</div>
+
+<script>
+"use strict";
+
+const STORAGE_KEY = "attendance_portable_app_v2";
+
+const initialData = {
+  version: 2,
+  nextSheetId: 8,
+  nextStudentId: 36,
+  sheets: [
+    {id:1,name:"كشف المجموعة الأولى",students:[{id:1,name:"أحمد محمد"},{id:2,name:"محمد علي"},{id:3,name:"خالد محمود"},{id:4,name:"عمر أحمد"},{id:5,name:"يوسف حسن"}]},
+    {id:2,name:"كشف المجموعة الثانية",students:[{id:6,name:"سامي خالد"},{id:7,name:"محمود إبراهيم"},{id:8,name:"علي حسن"},{id:9,name:"رامي أحمد"},{id:10,name:"أنس محمد"}]},
+    {id:3,name:"كشف المجموعة الثالثة",students:[{id:11,name:"إبراهيم عمر"},{id:12,name:"حسن علي"},{id:13,name:"بلال محمود"},{id:14,name:"يحيى أحمد"},{id:15,name:"معاذ خالد"}]},
+    {id:4,name:"كشف المجموعة الرابعة",students:[{id:16,name:"عبدالله سامي"},{id:17,name:"زياد محمد"},{id:18,name:"فادي حسن"},{id:19,name:"طارق علي"},{id:20,name:"مصعب عمر"}]},
+    {id:5,name:"كشف المجموعة الخامسة",students:[{id:21,name:"أسامة أحمد"},{id:22,name:"حمزة خالد"},{id:23,name:"أيمن محمود"},{id:24,name:"لؤي حسن"},{id:25,name:"باسل محمد"}]},
+    {id:6,name:"كشف المجموعة السادسة",students:[{id:26,name:"نور الدين علي"},{id:27,name:"سيف أحمد"},{id:28,name:"مروان خالد"},{id:29,name:"قصي حسن"},{id:30,name:"جهاد محمد"}]},
+    {id:7,name:"كشف المجموعة السابعة",students:[{id:31,name:"فارس محمود"},{id:32,name:"رائد علي"},{id:33,name:"عادل أحمد"},{id:34,name:"بهاء خالد"},{id:35,name:"تميم حسن"}]}
+  ],
+  records: []
+};
+
+function clone(obj){ return JSON.parse(JSON.stringify(obj)); }
+function validData(x){
+  return x && x.version === 2 && Array.isArray(x.sheets) && Array.isArray(x.records)
+    && Number.isInteger(x.nextSheetId) && Number.isInteger(x.nextStudentId)
+    && x.sheets.every(s => Number.isInteger(s.id) && typeof s.name === "string" && Array.isArray(s.students)
+      && s.students.every(p => Number.isInteger(p.id) && typeof p.name === "string"))
+    && x.records.every(r => Number.isInteger(r.sheetId) && Number.isInteger(r.studentId)
+      && typeof r.date === "string" && ["present","absent"].includes(r.status));
+}
+function loadData(){
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return clone(initialData);
+    const parsed = JSON.parse(saved);
+    return validData(parsed) ? parsed : clone(initialData);
+  } catch(e) { return clone(initialData); }
+}
+let db = loadData();
+let currentSheetId = db.sheets.length ? db.sheets[0].id : null;
+let monthlyMode = false;
+
+const $ = id => document.getElementById(id);
+function save(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+  catch(e){ alert("تعذر الحفظ في المتصفح. صدّر نسخة احتياطية فوراً."); }
+}
+function today(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function currentSheet(){ return db.sheets.find(s => s.id === currentSheetId) || null; }
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function makeId(kind){
+  if(kind === "sheet") return db.nextSheetId++;
+  return db.nextStudentId++;
+}
+function renderTabs(){
+  const nav = $("sheetTabs");
+  nav.innerHTML = "";
+  db.sheets.forEach(sheet => {
+    const b = document.createElement("button");
+    b.className = "sheet-btn" + (sheet.id === currentSheetId ? " active" : "");
+    b.textContent = sheet.name;
+    b.onclick = () => { currentSheetId = sheet.id; monthlyMode = false; render(); };
+    nav.appendChild(b);
+  });
+}
+function recordFor(sheetId,date,studentId){
+  return db.records.find(r => r.sheetId === sheetId && r.date === date && r.studentId === studentId);
+}
+function setStatus(student,status){
+  const sheet = currentSheet();
+  const date = $("attendanceDate").value;
+  const i = db.records.findIndex(r => r.sheetId === sheet.id && r.date === date && r.studentId === student.id);
+  if(status === null){ if(i >= 0) db.records.splice(i,1); }
+  else {
+    const entry = {sheetId:sheet.id,sheetName:sheet.name,date,studentId:student.id,studentName:student.name,status};
+    if(i >= 0) db.records[i] = entry; else db.records.push(entry);
+  }
+  save(); renderDaily();
+}
+function renderDaily(){
+  const sheet = currentSheet();
+  const content = $("content");
+  content.innerHTML = "";
+  let present=0, absent=0, unmarked=0;
+  if(!sheet){ content.innerHTML='<div class="empty">لا توجد كشوفات. اضغط «إضافة كشف» للبدء.</div>'; $("dailySummary").innerHTML=""; return; }
+  if(sheet.students.length === 0) content.innerHTML='<div class="empty">لا يوجد طلاب في هذا الكشف. يمكنك إضافة طالب.</div>';
+  sheet.students.forEach(student => {
+    const r = recordFor(sheet.id,$("attendanceDate").value,student.id);
+    const status = r ? r.status : null;
+    if(status==="present") present++; else if(status==="absent") absent++; else unmarked++;
+    const row = document.createElement("div");
+    row.className = "student";
+    const info = document.createElement("div");
+    info.innerHTML = `<div class="student-name">${escapeHTML(student.name)}</div><div class="student-sub">رقم داخلي: ${student.id}</div>`;
+    const actions = document.createElement("div");
+    actions.className = "status-actions";
+    [["حاضر","present","present"],["غائب","absent","absent"],["إلغاء التسجيل",null,"clear"]].forEach(([label,value,cls])=>{
+      const b=document.createElement("button");
+      b.className=`status-btn ${cls}` + (status===value ? " selected":"");
+      b.textContent=label;
+      b.onclick=()=>setStatus(student,value);
+      actions.appendChild(b);
+    });
+    const tools=document.createElement("div"); tools.className="student-tools";
+    const edit=document.createElement("button"); edit.className="neutral small"; edit.textContent="تعديل الاسم";
+    edit.onclick=()=>editStudent(student);
+    const del=document.createElement("button"); del.className="danger small"; del.textContent="حذف الطالب";
+    del.onclick=()=>deleteStudent(student);
+    tools.append(edit,del);
+    row.append(info,actions,tools); content.appendChild(row);
+  });
+  $("dailySummary").innerHTML=`<span class="green">الحضور: ${present}</span><span class="red">الغياب: ${absent}</span><span class="muted">لم يسجل: ${unmarked}</span>`;
+}
+function renderMonthly(){
+  const sheet=currentSheet(), month=$("monthPicker")?.value;
+  if(!sheet || !month) return;
+  $("content").innerHTML="";
+  const summary=new Map();
+  sheet.students.forEach(p=>summary.set(p.id,{id:p.id,name:p.name,present:0,absent:0}));
+  db.records.filter(r=>r.sheetId===sheet.id && r.date.startsWith(month)).forEach(r=>{
+    if(!summary.has(r.studentId)) summary.set(r.studentId,{id:r.studentId,name:r.studentName,present:0,absent:0});
+    const item=summary.get(r.studentId);
+    if(r.status==="present") item.present++; else if(r.status==="absent") item.absent++;
+    const current=sheet.students.find(p=>p.id===r.studentId);
+    if(current) item.name=current.name;
+  });
+  const rows=[...summary.values()].sort((a,b)=>a.id-b.id);
+  let html=`<button class="primary back" id="backDaily">← العودة للحضور اليومي</button>
+    <h3 class="section-title">الملخص الشهري: ${escapeHTML(month)} — ${escapeHTML(sheet.name)}</h3>
+    <div class="table-wrap"><table><thead><tr><th>اسم الطالب</th><th>الحضور</th><th>الغياب</th><th>الأيام المسجلة</th></tr></thead><tbody>`;
+  rows.forEach(p=>html+=`<tr><td>${escapeHTML(p.name)}${sheet.students.some(s=>s.id===p.id)?"":" (محذوف)"}</td><td class="green">${p.present}</td><td class="red">${p.absent}</td><td>${p.present+p.absent}</td></tr>`);
+  html+=`</tbody></table></div><p class="notice">تظهر هنا أيضاً أسماء الطلاب المحذوفين إذا كان لهم سجل حضور أو غياب في الشهر المحدد.</p>`;
+  $("content").innerHTML=html;
+  $("backDaily").onclick=()=>{monthlyMode=false;render();};
+  $("dailySummary").innerHTML="";
+}
+function render(){
+  const sheet=currentSheet();
+  renderTabs();
+  $("sheetTitle").textContent=sheet?sheet.name:"لا توجد كشوفات";
+  $("sheetTools").style.display=sheet?"flex":"none";
+  $("dailyControls").style.display=sheet?"flex":"none";
+  $("datePickerWrap").style.display=sheet&&!monthlyMode?"inline-flex":"none";
+  $("monthPickerWrap").style.display=sheet&&monthlyMode?"inline-flex":"none";
+  $("studentControls").style.display=sheet&&!monthlyMode?"flex":"none";
+  $("dailySummary").style.display=sheet&&!monthlyMode?"flex":"none";
+  $("monthlyBtn").style.display=sheet&&!monthlyMode?"inline-block":"none";
+  $("viewNotice").style.display=monthlyMode?"none":"block";
+  if(!sheet){$("content").innerHTML='<div class="empty">لا توجد كشوفات. اضغط «إضافة كشف» للبدء.</div>';return;}
+  if(monthlyMode) renderMonthly(); else renderDaily();
+}
+function addStudent(){
+  const sheet=currentSheet(); if(!sheet)return;
+  const name=prompt("اكتب اسم الطالب الجديد:");
+  if(!name || !name.trim())return;
+  sheet.students.push({id:makeId("student"),name:name.trim()});
+  save();render();
+}
+function editStudent(student){
+  const name=prompt("عدّل اسم الطالب:",student.name);
+  if(!name || !name.trim())return;
+  student.name=name.trim();
+  // تحديث الاسم الظاهر في السجلات القديمة لنفس الطالب، مع بقاء الهوية ثابتة.
+  db.records.forEach(r=>{if(r.sheetId===currentSheetId && r.studentId===student.id)r.studentName=student.name;});
+  save();render();
+}
+function deleteStudent(student){
+  if(!confirm(`هل تريد حذف الطالب "${student.name}" من الكشف؟\nستبقى سجلات حضوره وغيابه القديمة محفوظة في الملخصات الشهرية.`))return;
+  const sheet=currentSheet();
+  sheet.students=sheet.students.filter(p=>p.id!==student.id);
+  save();render();
+}
+function addSheet(){
+  const name=prompt("اكتب اسم الكشف الجديد:");
+  if(!name || !name.trim())return;
+  const sheet={id:makeId("sheet"),name:name.trim(),students:[]};
+  db.sheets.push(sheet);currentSheetId=sheet.id;monthlyMode=false;save();render();
+}
+function renameSheet(){
+  const sheet=currentSheet();if(!sheet)return;
+  const name=prompt("اكتب الاسم الجديد للكشف:",sheet.name);
+  if(!name || !name.trim())return;
+  sheet.name=name.trim();
+  db.records.forEach(r=>{if(r.sheetId===sheet.id)r.sheetName=sheet.name;});
+  save();render();
+}
+function deleteSheet(){
+  const sheet=currentSheet();if(!sheet)return;
+  if(!confirm(`حذف "${sheet.name}" من قائمة الكشوفات؟\nسجلات الحضور التاريخية لن تُحذف من ملف البيانات الاحتياطي، لكنها لن تظهر في واجهة الكشف بعد حذفه.`))return;
+  db.sheets=db.sheets.filter(s=>s.id!==sheet.id);
+  currentSheetId=db.sheets.length?db.sheets[0].id:null;
+  monthlyMode=false;save();render();
+}
+function exportBackup(){
+  const payload={...db,exportedAt:new Date().toISOString(),app:"attendance-portable"};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=`attendance-backup-${today()}.json`;
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function importBackup(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const imported=JSON.parse(reader.result);
+      if(!validData(imported))throw new Error("invalid");
+      if(!confirm(`سيتم استبدال البيانات الحالية بالنسخة المستوردة.\nالكشوفات: ${imported.sheets.length}\nسجلات الحضور والغياب: ${imported.records.length}\nهل تريد المتابعة؟`))return;
+      db={version:2,nextSheetId:imported.nextSheetId,nextStudentId:imported.nextStudentId,sheets:imported.sheets,records:imported.records};
+      currentSheetId=db.sheets.length?db.sheets[0].id:null;monthlyMode=false;save();render();
+      alert("تم استيراد النسخة الاحتياطية بنجاح.");
+    }catch(e){alert("تعذر استيراد الملف. تأكد أنه نسخة احتياطية صادرة من هذا النظام.");}
+    $("importFile").value="";
+  };
+  reader.readAsText(file);
+}
+
+$("attendanceDate").value=today();
+$("attendanceDate").addEventListener("change",renderDaily);
+$("monthlyBtn").onclick=()=>{
+  if(!currentSheet())return;
+  $("monthPicker").value=$("attendanceDate").value.slice(0,7);
+  monthlyMode=true;render();
+};
+// تغيير الشهر يعيد حساب الملخص مباشرة.
+$("dailyControls").addEventListener("change",e=>{
+  if(e.target.id==="monthPicker" && monthlyMode)renderMonthly();
+});
+$("addSheetBtn").onclick=addSheet;
+$("renameSheetBtn").onclick=renameSheet;
+$("deleteSheetBtn").onclick=deleteSheet;
+$("addStudentBtn").onclick=addStudent;
+$("exportBtn").onclick=exportBackup;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").addEventListener("change",e=>{if(e.target.files[0])importBackup(e.target.files[0]);});
+render();
+</script>
+</body>
+</html>
